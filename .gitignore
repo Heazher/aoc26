@@ -1,0 +1,6 @@
+# I keep my inputs for me! 
+*.txt
+# I don't feel like sharing my notes sorry (*/_＼)
+*.md
+# But you can have the README.md file. I'm not a monster. (Except in my notes.) ψ(｀∇´)ψ
+!README.md

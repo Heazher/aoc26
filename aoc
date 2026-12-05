@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+
+# Small AoC runner. Keep this boring so it is easy to change later.
+set -u
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DAYS_DIR="$ROOT/days"
+
+usage() {
+    cat <<'EOF'
+Usage:
+  ./aoc <day>            Run both parts for one day
+  ./aoc <day> <part>     Run just one part
+  ./aoc all              Run everything and print a timing table
+  ./aoc list             Show what is available
+
+Examples:
+  ./aoc 1
+  ./aoc 1 2
+  ./aoc all
+EOF
+}
+
+day_dir() {
+    local day="$1"
+    echo "$DAYS_DIR/day$day"
+}
+
+parts_in() {
+    local dir="$1"
+
+    if [[ ! -d "$dir" ]]; then
+        return
+    fi
+
+    find "$dir" -mindepth 1 -maxdepth 1 -type d -name 'part*' -printf '%f\n' | sort -V
+}
+
+script_in() {
+    local dir="$1"
+
+    # Right now each part has one .exs file. Pick the first one if there are more.
+    find "$dir" -mindepth 1 -maxdepth 1 -type f -name '*.exs' -printf '%f\n' | sort | head -n 1
+}
+
+print_header() {
+    printf '%-4s  %-4s  %-8s  %s\n' "Day" "Part" "Time" "Answer"
+    printf '%-4s  %-4s  %-8s  %s\n' "---" "----" "------" "------"
+}
+
+run_part() {
+    local day="$1"
+    local part="$2"
+    local dir="$3"
+    local script
+    local start
+    local end
+    local elapsed_ms
+    local output
+    local status
+    local answer
+
+    script="$(script_in "$dir")"
+
+    if [[ -z "$script" ]]; then
+        printf '%-4s  %-4s  %-8s  %s\n' "$day" "$part" "-" "(no .exs file)"
+        return
+    fi
+
+    start="$(date +%s%N)"
+    # /dev/null keeps elixir from swallowing the rest of the day/part loop.
+    output="$(cd "$dir" && elixir "$script" </dev/null 2>&1)"
+    status=$?
+    end="$(date +%s%N)"
+    elapsed_ms=$(( (end - start) / 1000000 ))
+
+    if [[ $status -ne 0 ]]; then
+        answer="ERROR"
+    else
+        # Solutions usually print only the answer. Taking the last non-empty
+        # line keeps the table tidy if someone leaves a debug print in.
+        answer="$(printf '%s\n' "$output" | awk 'NF { line = $0 } END { print line }')"
+    fi
+
+    printf '%-4s  %-4s  %6sms  %s\n' "$day" "$part" "$elapsed_ms" "$answer"
+}
+
+run_day() {
+    local day="$1"
+    local wanted_part="${2:-}"
+    local dir
+    local part
+    local part_num
+    local found
+
+    dir="$(day_dir "$day")"
+
+    if [[ ! -d "$dir" ]]; then
+        echo "Day $day not found in $DAYS_DIR" >&2
+        return 1
+    fi
+
+    print_header
+    found=0
+
+    while IFS= read -r part; do
+        [[ -z "$part" ]] && continue
+
+        part_num="${part#part}"
+
+        if [[ -n "$wanted_part" && "$part_num" != "$wanted_part" ]]; then
+            continue
+        fi
+
+        found=1
+        run_part "$day" "$part_num" "$dir/$part"
+    done < <(parts_in "$dir")
+
+    if [[ $found -eq 0 ]]; then
+        echo "Part ${wanted_part:-?} not found for day $day" >&2
+        return 1
+    fi
+}
+
+run_all() {
+    local day
+    local part
+    local part_num
+    local dir
+    local found_any
+
+    print_header
+    found_any=0
+
+    while IFS= read -r day; do
+        [[ -z "$day" ]] && continue
+
+        dir="$DAYS_DIR/$day"
+
+        while IFS= read -r part; do
+            [[ -z "$part" ]] && continue
+
+            part_num="${part#part}"
+            found_any=1
+            run_part "${day#day}" "$part_num" "$dir/$part"
+        done < <(parts_in "$dir")
+    done < <(find "$DAYS_DIR" -mindepth 1 -maxdepth 1 -type d -name 'day*' -printf '%f\n' | sort -V)
+
+    if [[ $found_any -eq 0 ]]; then
+        echo "No day/part folders found under $DAYS_DIR" >&2
+        return 1
+    fi
+}
+
+list_days() {
+    local day
+    local part
+    local dir
+    local script
+
+    while IFS= read -r day; do
+        [[ -z "$day" ]] && continue
+
+        dir="$DAYS_DIR/$day"
+        echo "$day"
+
+        while IFS= read -r part; do
+            [[ -z "$part" ]] && continue
+
+            script="$(script_in "$dir/$part")"
+            echo "  $part  ${script:-(no .exs file)}"
+        done < <(parts_in "$dir")
+    done < <(find "$DAYS_DIR" -mindepth 1 -maxdepth 1 -type d -name 'day*' -printf '%f\n' | sort -V)
+}
+
+if ! command -v elixir >/dev/null 2>&1; then
+    echo "elixir was not found on PATH." >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    "")
+        usage
+        ;;
+    all)
+        run_all
+        ;;
+    list)
+        list_days
+        ;;
+    -*)
+        echo "Unknown option: $1" >&2
+        usage
+        exit 1
+        ;;
+    *)
+        run_day "$1" "${2:-}"
+        ;;
+esac
