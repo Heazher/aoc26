@@ -1,7 +1,7 @@
 # AOC 2026  
-I decided to do it in elixire this time.  
-I also wrote a bit of a script, it can run, and benchmark days.  
-That't it.  
+I decided to do it in Elixir this time.  
+I also wrote a bit of a script. it can run and benchmark days.  
+That's it.  
   
 | Day | Part | Exec time |
 | :-: | :----: | :----: |
