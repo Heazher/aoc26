@@ -58,7 +58,6 @@ apply_button = fn value, button ->
         div(value, 10)
     end
 
-  # The screen only holds four digits. Too big means the press does nothing.
   if raw_result > 9999 do
     value
   else
@@ -66,11 +65,8 @@ apply_button = fn value, button ->
   end
 end
 
-# Brute force: keep pressing every button on every newly found value until
-# there is nothing new left to try.
 {_frontier, reachable} =
-  Enum.reduce_while(1..10_000, {MapSet.new([0]), MapSet.new([0])}, fn _round,
-                                                                      {frontier, seen} ->
+  Enum.reduce_while(1..10_000, {MapSet.new([0]), MapSet.new([0])}, fn _round, {frontier, seen} ->
     next_values =
       Enum.reduce(frontier, MapSet.new(), fn value, next_seen ->
         Enum.reduce(buttons, next_seen, fn button, next_seen_again ->

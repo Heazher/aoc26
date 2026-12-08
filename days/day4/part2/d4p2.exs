@@ -12,8 +12,6 @@ valid_period? = fn period ->
   if period == count do
     true
   else
-    # Compare each position with the one a full period before it. If both
-    # are known and different, this period cannot work.
     Enum.reduce_while(period..(count - 1)//1, true, fn index, _ok ->
       current = elem(char_tuple, index)
       earlier = elem(char_tuple, index - period)

@@ -32,7 +32,6 @@ buttons =
 apply_button = fn value, button ->
   case button do
     {:append, digits} ->
-      # Typing a digit onto 0 replaces the 0 instead of making a leading 0.
       text = Integer.to_string(value)
       new_text = if value == 0, do: digits, else: text <> digits
       String.to_integer(new_text)
@@ -59,7 +58,6 @@ apply_button = fn value, button ->
   end
 end
 
-# Keep the exact states for this press count separate from everything seen.
 {_frontier, reachable} =
   Enum.reduce(1..3, {MapSet.new([0]), MapSet.new([0])}, fn _press, {frontier, seen} ->
     next =
